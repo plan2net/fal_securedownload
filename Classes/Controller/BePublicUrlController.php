@@ -12,20 +12,16 @@ namespace BeechIt\FalSecuredownload\Controller;
 
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
-use RuntimeException;
 use TYPO3\CMS\Core\Crypto\HashAlgo;
 use TYPO3\CMS\Core\Crypto\HashService;
-use TYPO3\CMS\Core\Http\AbstractApplication;
 use TYPO3\CMS\Core\Resource\Exception\FileDoesNotExistException;
-use TYPO3\CMS\Core\Resource\ProcessedFile;
 use TYPO3\CMS\Core\Resource\ProcessedFileRepository;
 use TYPO3\CMS\Core\Resource\ResourceFactory;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
  * Ajax controller for public url in BE
  */
-class BePublicUrlController extends AbstractApplication
+class BePublicUrlController
 {
     protected ResourceFactory $resourceFactory;
     private readonly ProcessedFileRepository $processedFileRepository;
@@ -34,7 +30,7 @@ class BePublicUrlController extends AbstractApplication
         ResourceFactory $resourceFactory,
         protected ResponseFactoryInterface $responseFactory,
         ProcessedFileRepository $processedFileRepository,
-        private readonly \TYPO3\CMS\Core\Crypto\HashService $hashService
+        private readonly HashService $hashService
     ) {
         $this->resourceFactory = $resourceFactory;
         $this->processedFileRepository = $processedFileRepository;
@@ -50,10 +46,10 @@ class BePublicUrlController extends AbstractApplication
             $parameters['t'] = $GLOBALS['TYPO3_REQUEST']->getParsedBody()['t'] ?? $GLOBALS['TYPO3_REQUEST']->getQueryParams()['t'] ?? null;
         }
         if ($GLOBALS['TYPO3_REQUEST']->getParsedBody()['f'] ?? $GLOBALS['TYPO3_REQUEST']->getQueryParams()['f'] ?? null) {
-            $parameters['f'] = (int)($GLOBALS['TYPO3_REQUEST']->getParsedBody()['f'] ?? $GLOBALS['TYPO3_REQUEST']->getQueryParams()['f'] ?? null);
+            $parameters['f'] = (int) ($GLOBALS['TYPO3_REQUEST']->getParsedBody()['f'] ?? $GLOBALS['TYPO3_REQUEST']->getQueryParams()['f'] ?? null);
         }
         if ($GLOBALS['TYPO3_REQUEST']->getParsedBody()['p'] ?? $GLOBALS['TYPO3_REQUEST']->getQueryParams()['p'] ?? null) {
-            $parameters['p'] = (int)($GLOBALS['TYPO3_REQUEST']->getParsedBody()['p'] ?? $GLOBALS['TYPO3_REQUEST']->getQueryParams()['p'] ?? null);
+            $parameters['p'] = (int) ($GLOBALS['TYPO3_REQUEST']->getParsedBody()['p'] ?? $GLOBALS['TYPO3_REQUEST']->getQueryParams()['p'] ?? null);
         }
 
         if (
@@ -71,9 +67,8 @@ class BePublicUrlController extends AbstractApplication
                 $orgFile = $file;
             } else {
                 try {
-                    /** @var ProcessedFile $file */
                     $file = $this->processedFileRepository->findByUid($parameters['p']);
-                } catch (RuntimeException) {
+                } catch (\RuntimeException) {
                     return $this->responseFactory->createResponse(404);
                 }
                 if ($file->isDeleted()) {
@@ -87,13 +82,9 @@ class BePublicUrlController extends AbstractApplication
                 return $this->responseFactory->createResponse(403);
             }
 
-            ob_start();
-
-            $response = $file->getStorage()->streamFile($file);
-            $this->sendResponse($response);
-
-            exit;
+            return $file->getStorage()->streamFile($file);
         }
+
         return $this->responseFactory->createResponse(403);
     }
 }

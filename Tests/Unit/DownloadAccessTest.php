@@ -100,11 +100,16 @@ final class DownloadAccessTest extends UnitTestCase
 
     public static function backendFiles(): array
     {
-        return ['original file' => ['f'], 'processed image' => ['p']];
+        return [
+            'denied original file' => ['f', false],
+            'denied processed image' => ['p', false],
+            'allowed original file' => ['f', true],
+            'allowed processed image' => ['p', true],
+        ];
     }
 
     #[DataProvider('backendFiles')]
-    public function testSignedBackendDownloadStillRequiresReadPermissionOnOriginal(string $type): void
+    public function testSignedBackendDownloadChecksOriginalAndStreamsRequestedFile(string $type, bool $allowRead): void
     {
         $GLOBALS['TYPO3_CONF_VARS']['SYS']['encryptionKey'] = 'test-key';
         $hash = new HashService();
@@ -116,18 +121,30 @@ final class DownloadAccessTest extends UnitTestCase
         $storage = $this->createMock(ResourceStorage::class);
         $original->method('getStorage')->willReturn($storage);
         $storage->expects(self::once())->method('checkFileActionPermission')
-            ->with('read', self::identicalTo($original))->willReturn(false);
-        $storage->expects(self::never())->method('streamFile');
+            ->with('read', self::identicalTo($original))->willReturn($allowRead);
         $resources = $this->createStub(ResourceFactory::class);
         $processedFiles = $this->createStub(ProcessedFileRepository::class);
+        $requestedFile = $original;
         if ('p' === $type) {
             $processed = $this->createStub(ProcessedFile::class);
             $processed->method('getOriginalFile')->willReturn($original);
+            $processed->method('getStorage')->willReturn($storage);
+            $requestedFile = $processed;
             $processedFiles->method('findByUid')->willReturn($processed);
         } else {
             $resources->method('getFileObject')->willReturn($original);
         }
         $controller = new BePublicUrlController($resources, new ResponseFactory(), $processedFiles, $hash);
-        self::assertSame(403, $controller->dumpFile()->getStatusCode());
+        if (!$allowRead) {
+            $storage->expects(self::never())->method('streamFile');
+            self::assertSame(403, $controller->dumpFile()->getStatusCode());
+
+            return;
+        }
+
+        $response = (new ResponseFactory())->createResponse();
+        $storage->expects(self::once())->method('streamFile')
+            ->with(self::identicalTo($requestedFile))->willReturn($response);
+        self::assertSame($response, $controller->dumpFile());
     }
 }
