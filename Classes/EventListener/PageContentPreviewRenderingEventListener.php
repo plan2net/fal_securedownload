@@ -58,7 +58,7 @@ class PageContentPreviewRenderingEventListener
         }
 
         $tableData = [];
-        $result = '<u><strong>' . $this->sL('plugin.title') . '</strong></u>';
+        $result = '<u><strong>' . htmlspecialchars($this->sL('plugin.title')) . '</strong></u>';
 
         // xml2array() returns an error string for empty/invalid flexform XML
         $flexformData = GeneralUtility::xml2array((string)($event->getRecord()->getRawRecord()?->get('pi_flexform') ?? ''));
@@ -104,8 +104,9 @@ class PageContentPreviewRenderingEventListener
         }
 
         $content = '';
-        foreach ($tableData as $line) {
-            $content .= '<tr><td><em><strong>' . $line[0] . '</strong></em></td><td>&nbsp; ' . ' ' . $line[1] . '</td></tr>';
+        foreach ($tableData as [$label, $value]) {
+            $content .= '<tr><td><em><strong>' . htmlspecialchars($label) . '</strong></em></td><td>&nbsp; '
+                . htmlspecialchars($value ?? '') . '</td></tr>';
         }
 
         return '<table style="margin-top: 4px;">' . $content . '</table>';
