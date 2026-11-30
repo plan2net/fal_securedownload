@@ -29,6 +29,7 @@ namespace BeechIt\FalSecuredownload\Aspects;
 
 use TYPO3\CMS\Backend\Routing\Exception\RouteNotFoundException;
 use TYPO3\CMS\Backend\Routing\UriBuilder;
+use TYPO3\CMS\Core\Crypto\HashAlgo;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Resource\Driver\DriverInterface;
 use TYPO3\CMS\Core\Resource\File;
@@ -86,7 +87,7 @@ class PublicUrlAspect implements SingletonInterface
                 $queryParameterArray['p'] = $resourceObject->getUid();
                 $queryParameterArray['t'] = 'p';
             }
-            $queryParameterArray['fal_token'] = $this->hashService->hmac(implode('|', $queryParameterArray), 'BeResourceStorageDumpFile');
+            $queryParameterArray['fal_token'] = $this->hashService->hmac(implode('|', $queryParameterArray), 'BeResourceStorageDumpFile', HashAlgo::SHA3_256);
 
             /** @var UriBuilder $uriBuilder */
             $uriBuilder = $this->uriBuilder;

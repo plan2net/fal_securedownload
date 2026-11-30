@@ -13,6 +13,7 @@ namespace BeechIt\FalSecuredownload\Controller;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
+use TYPO3\CMS\Core\Crypto\HashAlgo;
 use TYPO3\CMS\Core\Crypto\HashService;
 use TYPO3\CMS\Core\Http\AbstractApplication;
 use TYPO3\CMS\Core\Resource\Exception\FileDoesNotExistException;
@@ -56,7 +57,7 @@ class BePublicUrlController extends AbstractApplication
         }
 
         if (
-            $this->hashService->hmac(implode('|', $parameters), 'BeResourceStorageDumpFile') === ($GLOBALS['TYPO3_REQUEST']->getParsedBody()['fal_token'] ?? $GLOBALS['TYPO3_REQUEST']->getQueryParams()['fal_token'] ?? null)
+            $this->hashService->hmac(implode('|', $parameters), 'BeResourceStorageDumpFile', HashAlgo::SHA3_256) === ($GLOBALS['TYPO3_REQUEST']->getParsedBody()['fal_token'] ?? $GLOBALS['TYPO3_REQUEST']->getQueryParams()['fal_token'] ?? null)
         ) {
             if (isset($parameters['f'])) {
                 try {
